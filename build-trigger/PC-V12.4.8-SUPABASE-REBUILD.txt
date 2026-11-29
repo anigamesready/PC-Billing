@@ -1,0 +1,2 @@
+Build-only trigger marker for the verified Supabase V12.4.8 Windows portable EXE workflow.
+No application source or runtime behavior is changed.
