@@ -48,6 +48,10 @@ route_code = r'''  // Both keys are public anon JWTs. Runtime chooses a target o
       const route=primary.route;
       if(!['primary','backup'].includes(route.active_target))throw new Error('DB_ROUTE_INVALID_TARGET');
       if(route.active_target==='primary'&&route.primary_ready!==true)throw new Error('DB_ROUTE_PRIMARY_NOT_READY');
+      // DB1-only bootstrap mode: epoch 1 with no switch ID means DB2 has never been cut over.
+      // DB1 is the sole write authority in this state, so an offline/unconfigured DB2 must not block pairing.
+      // Once any coordinated cutover occurs, the strict dual-project checks below remain mandatory.
+      if(route.active_target==='primary'&&dbRouteFinalizedActive(route))return saveDbRoute('primary',route);
       if(route.active_target==='backup'&&!dbRouteBackupReady(route))throw new Error('DB_ROUTE_CUTOVER_BLOCKED: DB2 readiness/parity/schema/gateway guard is not current');
       // Both projects must confirm the same global route before a runtime request is sent.
       let backup;try{backup=await readDbRoute('backup')}catch(_){throw new Error('DB_ROUTE_CUTOVER_INCOMPLETE: DB2 route status unavailable; refusing split-brain writes')}
